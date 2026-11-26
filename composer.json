@@ -43,7 +43,7 @@
     },
     "minimum-stability": "dev",
     "require": {
-        "php": ">=8.5",
+        "php": ">=8.6",
         "psr/cache": ">= 3",
         "psr/simple-cache": ">= 3",
         "inanepain/stdlib": ">=0.9.0 || dev-master || dev-develop",
