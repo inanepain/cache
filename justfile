@@ -1,102 +1,98 @@
-# inanepain/cache
+# inanepain/mvc
 # version: $Id$
 # date: $Date$
 
-#***********************************************
-# readme: example
-# just readme clean;echo; sleep 2; just readme markdown
-#***********************************************
-
 set shell := ["zsh", "-cu"]
 set positional-arguments
+set default-list := true
+set fallback
 
 project := "inane\\cache"
 
+#region base
 # list recipes
+[default]
 _default:
     @echo "{{project}}:"
     @just --list --list-heading ''
 
 # start
+[group: 'helpers']
+[arg('task', help="New task being run.")]
 _start task='':
     @echo "{{project}}: {{GREEN}}start{{NORMAL}}: {{task}}"
 
 # done
+[group: 'helpers']
+[arg('task', help="Completed task.")]
 _done task='':
     @echo "{{project}}: {{GREEN}}done{{NORMAL}} {{task}}"
 
+#endregion base
+
+#region git
 # git push all
 [group: 'GIT']
 git-push-all: (_start "Push All") && (_done "Push All")
     #!/usr/bin/env zsh
     git pushall
 
-#*********************************************
-#### PHP
-##############################################
+#endregion git
+
+#region Servers
+# PlantUML Server
+[group: 'server']
+[arg('action', pattern='start|stop', help="Start or Stop server.")]
+serve-plantuml action='start':
+    #!/usr/bin/env zsh
+    if [[ "{{action}}" = "start" ]]; then
+    	echo "\tPlantUML: {{GREEN}}{{action}}ing...{{NORMAL}}"
+        launchctl load /Users/philip/Library/LaunchAgents/local.blackbetty.plantuml.plist
+    fi
+
+    if [[ "{{action}}" = "stop" ]]; then
+        echo "\tPlantUML: {{RED}}{{action}}ing...{{NORMAL}}"
+        launchctl unload /Users/philip/Library/LaunchAgents/local.blackbetty.plantuml.plist
+    fi
+
+#endregion Servers
+
+#region documentation
+# create or update all documentation.
+[group: 'doc']
+build-doc: (_start "Doc: ALL") && build-phpdoc build-asciidoc (_done "Doc: ALL")
+
 # generate php part (v2) (all, cache, html)
-php-doc clear="all":
-	#!/usr/bin/env zsh
-	if [ -d .phpdoc ] && [[ "{{clear}}" = "all" || "{{clear}}" = "cache" ]]; then
-		echo "\tCleaning: cache..."
-		rm -fr .phpdoc
-	fi
-	if [ -d phpdoc ] && [[ "{{clear}}" = "all" || "{{clear}}" = "html" ]]; then
-		echo "\tCleaning: html..."
-		rm -fr phpdoc
-	fi
+[group: 'doc']
+build-phpdoc: (_start "PHPDoc: API") && (_done "PHPDoc: API")
+    #!/usr/bin/env zsh
+    if [ -d .phpdoc ]; then
+        echo "\tCleaning: cache..."
+        rm -fr .phpdoc
+    fi
+    if [ ! -z doc/api ]; then
+        echo "\tCleaning: api doc..."
+        rm  doc/api
+    fi
 
-	mkdir -p phpdoc
-	phpdoc -d src -t phpdoc --title="{{project}}" --defaultpackagename="Inane"
+    just serve-plantuml "start"
 
-#*********************************************
-#### DOCUMENTATION: README
-##############################################
-# build: 1 - reduced adoc file
-@_readme-reduce:
-	echo "\tbuild: reduced"
-	asciidoctor-reducer -o README.adoc part/readme/index.adoc
+    phpdoc -d src -t .phpdoc --title="{{project}}" --defaultpackagename="Inane"
+    ln -s $(realpath .phpdoc) doc/api
 
-# build: 2 - pandoc xml file
-@_readme-pandoc:
-	echo "\tbuild: pandoc"
-	asciidoctor -b docbook README.adoc
+    just serve-plantuml "stop"
 
-# build: 3 - markdown file
-@_readme-markdown:
-	echo "\tbuild: markdown"
-	pandoc -f docbook -t markdown_strict README.xml -o README.md
+# compile asciidoc source into final files.
+[group: 'doc']
+build-asciidoc: (_start "Documentation") && (_done "Documentation")
+    #!/usr/bin/env zsh
+    echo build: doc: db
 
-# clean: readme files
-@_readme-clean:
-	echo "\tbuild: clean..."
-	rm -vf README.{adoc,xml,md}
-	echo "\tbuild: clean: done"
+    echo building: changelog...
+    asciidoctor-reducer -o CHANGELOG.adoc doc/changelog/index.adoc
 
-# build README files from part/readme/index.adoc (targets build required files if missing): clean, reduce, pandoc, markdown*
-readme target="markdown":
-	#!/usr/bin/env zsh
-	[[ ! "{{target}}" = *"-v" ]] && echo "building: readme: {{target}}"
+    echo building: readme...
+    asciidoctor-reducer -o README.adoc doc/readme/index.adoc
+    echo doc: db: built
 
-	if [[ "{{target}}" = "clean" ]]; then just _readme-clean
-	elif [[ "{{target}}" = "reduce"* ]]; then
-		if [[ -f doc/readme/index.adoc ]]; then just _readme-reduce; else echo "\tbuild: warn: missing: doc/readme/index.adoc (reduce)"; fi
-	elif [[ "{{target}}" = "pandoc"* ]]; then
-		if [[ ! -f README.adoc ]]; then
-			# echo "\tbuild: warn: missing: README.adoc (pandoc)"
-			echo "\twarn: missing: README.adoc\n\t\tadd task: reduce"
-			just readme reduce-v
-		fi
-		just _readme-pandoc
-	elif [[ "{{target}}" = "markdown"* ]]; then
-		if [[ ! -f README.xml ]]; then
-			# echo "\tbuild: warn: missing: README.xml (markdown)"
-			echo "\twarn: missing: README.xml\n\t\tadd task: pandoc"
-			just readme pandoc-v
-		fi
-		just _readme-markdown
-	fi
-
-	[[ ! "{{target}}" = *"-v" ]] && echo "build: done: {{target}}" || printf ""
-
-#*********************************************
+#endregion documentation
