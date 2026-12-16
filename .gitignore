@@ -2,3 +2,4 @@ vendor
 doc/code
 doc/api
 *.cache
+/doc/api
