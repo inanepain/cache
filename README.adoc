@@ -43,7 +43,7 @@ composer require {pkg-id}
 
 <<<
 
-Some simple caching tools that implement link:https://www.php-fig.org/psr/psr-6[`PSR-6`] and link:https://www.php-fig.org/psr/psr-16[`PSR-16`].
+Some simple caching tools: `RemoteFileCache` implements link:https://www.php-fig.org/psr/psr-16[`PSR-16`]. A link:https://www.php-fig.org/psr/psr-6[`PSR-6`] pool, `FilePool`, is planned but not yet implemented: its methods are empty, so do not use it.
 
 == Goals
 
@@ -56,7 +56,7 @@ To reduce remote access when using internet or other non-local-sourced data.
 
 == Example
 
-Basic example, creating a `RemoteFileCache` object and using it to only return a file once. Using the defaults any subsequent requests, within a one-day period for the same url, retrieves content from cache.
+Basic example, creating a `RemoteFileCache` object and using it to only retrieve a file once. Using the defaults, any subsequent requests for the same url within a one-day period are served from the cache.
 
 .Basic RemoteFileCache Example
 [source,php]
@@ -67,4 +67,34 @@ $html = $rfc->get('http://example.com/files/example.html');
 
 _"No way!"_ I hear you say. _"That is so simple!"_ +
 Yes, it is. But it is also very powerful. +
-The `RemoteFileCache` class implements the `PSR-6` and `PSR-16` interfaces so you can use it with any other library that implements those interfaces. It also has a few extra features that make it even more useful.
+The `RemoteFileCache` class implements the `PSR-16` `CacheInterface`, so you can use it with any other library that accepts that interface.
+
+== RemoteFileCache
+
+.Constructor
+[source,php]
+----
+public function __construct(string $cachePath = 'data/cache', int $defaultTTL = 86_400)
+----
+
+The cache directory is created if it does not exist. The TTL is in seconds.
+
+.Methods
+* `get(string $key, mixed $default = null): mixed` - the key is the url (or file path) of the source, which is fetched when not cached, expired or shorter than 10 bytes. `$default` is currently ignored.
+* `set(string $key, mixed $value, null|int|DateInterval $ttl = null): bool` - store a string under a key. An item already in the cache keeps its original TTL.
+* `has(string $key): bool`
+* `delete(string $key): bool`
+* `clear(): bool`
+* `getMultiple(iterable $keys, mixed $default = null): iterable`
+* `setMultiple(iterable $values, null|int|DateInterval $ttl = null): bool`
+* `deleteMultiple(iterable $keys): bool`
+
+The read-only property `$cacheSize` holds the number of items in the cache.
+
+.Storing your own values
+[source,php]
+----
+$cache = new \Inane\Cache\RemoteFileCache('data/cache', 3600);
+$cache->set('greeting', 'Hello, World!', new DateInterval('PT10M'));
+echo $cache->get('greeting'); // Hello, World!
+----
