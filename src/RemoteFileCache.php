@@ -9,7 +9,7 @@
  *
  * $Date$
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @author   Philip Michael Raab<philip@cathedral.co.za>
  * @package  inanepain\cache
@@ -49,7 +49,7 @@ use const null;
  * Caches remote files after retrieving them.
  *
  * @todo    : version bump
- * @version 0.3.1
+ * @version $Version$
  */
 class RemoteFileCache implements CacheInterface {
     #region Properties
